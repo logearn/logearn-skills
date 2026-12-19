@@ -105,6 +105,7 @@ wss://api.logearn.com/logearn/ws-skill?apiKey=<your_api_key>
 | `/notification_stream/${uid}` | 我关注的地址实时交易明细 | `fmt_follow_stream.py` |
 | `/kline_v2:${chainID}:${token_address}:${resolution}` | 指定代币实时 K 线 | `fmt_kline_stream.py` |
 | `/token:tx:${chainID}:${token_address}` | 指定代币实时交易 | `fmt_tx_stream.py` |
+| `logearn_callouts` | 全平台新喊单（外部平台 + LogEarn 自有）+ DexScreener 付费事件 | `fmt_callout_stream.py` |
 
 > `uid`：登录 https://logearn.com 从个人设置页面获取。
 > `chainID`：Solana=`3`，BSC=`56`。
@@ -279,6 +280,39 @@ wss://api.logearn.com/logearn/ws-skill?apiKey=<your_api_key>
 
 ---
 
+### 6. 全平台喊单 `logearn_callouts`
+
+所有平台（GMGN / Axiom / Pump / FOMO / X / LogEarn）的新喊单，以及 DexScreener 付费（Boost / Ads / 更新资料）事件，都在这一条 topic 上推送。与 REST `get_callouts` 同一数据源：REST 拉历史，WS 收增量。
+
+**订阅示例**：
+
+```json
+{"type": "subscribe", "topic": "logearn_callouts"}
+```
+
+**推送消息**：`data` 是一个信封 JSON 字符串，按 `entity` 分流：
+
+| entity | 含义 | `data` 内容 |
+|--------|------|-------------|
+| 省略 | 外部平台新喊单（`op = "created"`） | 与 `get_callouts` 外部行同结构 |
+| `own_callout` | LogEarn 自有新喊单（`op = "created"`） | 与 `get_callouts` 的 `own` 同结构 |
+| `dex_token` | DexScreener 付费事件（`event = "dex_token.action"`） | `{chain, tokenCa, type, totalAmount, paymentTimestamp, icon, url}`；`type` = `tokenBoost` / `tokenProfile` / `tokenAd` / `communityTakeover`，只有 `tokenBoost` 带金额 |
+
+```json
+{
+  "type": "data",
+  "data": "{\"schema\":1,\"event\":\"own_callout.created\",\"source\":\"logearn\",\"entity\":\"own_callout\",\"op\":\"created\",\"id\":\"88\",\"ts\":1734567890000,\"data\":{...}}",
+  "timestamp": 1734567890000
+}
+```
+
+- 只推新增：喊单发布后的仓位盈亏 / 互动数变化不推送，需要最新值时用 `get_callouts` 拉取。
+- 同一条喊单可能因重连重复收到，按 `entity + id` 去重。
+
+**格式化**：`src/tools/ws/fmt_callout_stream.py`（下一版本完善，当前为直传）
+
+---
+
 ## 数据格式化
 
 原始推送数据需格式化后才易于阅读。LogEarn 在 `src/tools/ws/` 目录提供了各流的格式化器：
@@ -290,6 +324,7 @@ wss://api.logearn.com/logearn/ws-skill?apiKey=<your_api_key>
 | `fmt_follow_stream.py` | `/notification_stream/${uid}` | 下一版本完善 |
 | `fmt_kline_stream.py` | `/kline_v2:*` | 下一版本完善 |
 | `fmt_tx_stream.py` | `/token:tx:*` | 下一版本完善 |
+| `fmt_callout_stream.py` | `logearn_callouts` | 下一版本完善 |
 
 格式化器以 **Python** 编写，可借助 AI 翻译为 TypeScript / Go / Rust 等版本。
 

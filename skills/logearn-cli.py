@@ -42,6 +42,7 @@ Usage: python logearn-cli.py <command> [options]
 
 Data:
   log-get-native-price  查询 SOL/BNB 最新行情价格（公开，无需鉴权）  [--chain 3|56]
+  log-get-callouts      全平台喊单流  [--chain sol,solana] [--platform logearn,gmgn] [--token CA] [--holding true|false] [--cursor ID]
   log-get-24h-signals   查询24小时内所有【早期精选、 回撤反弹、休眠后苏醒、蓝筹共振】信号以及相关代币   [--chain 3,56]
   log-filter-signal     AI信号搜索（按类型/时间区间/触发次数）   [--chain 3,56] [--type s15|s300|kline|whale] [--begin <unix>] [--end <unix>] [--min <n>] [--max <n>] [--page 0] [--size 500]
   log-get-hot           查询五分钟/1小时热门代币榜单         [--chain 3,56] [--group 5m|1h]
@@ -185,6 +186,11 @@ def main():
     if cmd == 'log-get-native-price':
         chain = int(opts['chain']) if 'chain' in opts else None
         res   = api.get_native_price(chain=chain)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+
+    elif cmd == 'log-get-callouts':
+        keys = ('chain', 'platform', 'token', 'holding', 'cursor', 'sort_field', 'sort_direction')
+        res  = api.get_callouts(**{k: opts[k] for k in keys if k in opts})
         print(json.dumps(res, ensure_ascii=False, indent=2))
 
     elif cmd == 'log-get-24h-signals':

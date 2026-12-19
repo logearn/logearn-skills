@@ -234,6 +234,18 @@ def call_skill(skill_code: str, body: dict = None) -> dict:
 # 公开读
 # ---------------------------------------------------------------------------
 
+def get_callouts(**filters) -> list:
+    """全平台喊单流（公开读档 call/get_callouts）。filters 同 api.md 的 get_callouts 参数（chain/platform/token/holding/cursor…）。
+    返回合并各链桶后的行列表，按 id 倒序。"""
+    body = {k: v for k, v in filters.items() if v is not None and v != ''}
+    res = call_skill('get_callouts', body)
+    if not isinstance(res, dict) or res.get('code') != 200:
+        raise ApiError(f'{(res.get("msg") or res.get("message")) if isinstance(res, dict) else res}')
+    data = res.get('data') or {}
+    rows = [r for v in data.values() if isinstance(v, list) for r in v] if isinstance(data, dict) else list(data)
+    return sorted(rows, key=lambda r: int(r.get('id') or 0), reverse=True)
+
+
 def get_native_price(chain: int = None) -> dict:
     """Native 币行情价格（公开读档 call/get_native_price）。
     chain=None → {"sol": "162.45", "bnb": "598.22"}；chain=3 → {"chain":3,"symbol":"SOL","price":"162.45"}。

@@ -30,7 +30,7 @@ LogEarn 作为专注筹码分析的交易平台，提供了动态筹码分析，
 
 | 档 | 接口 | 额外要求 |
 |----|------|----------|
-| **公开读 data** | `get_all_signal` / `get_hot_list` / `get_token_info` / `get_token_signal` / `filter_signal` / `get_kline_list` / `get_follow_tx` / `get_native_price` | 无（只要 API Key + 规范请求头） |
+| **公开读 data** | `get_all_signal` / `get_hot_list` / `get_token_info` / `get_token_signal` / `filter_signal` / `get_kline_list` / `get_follow_tx` / `get_native_price` / `get_callouts` | 无（只要 API Key + 规范请求头） |
 | **账户读 account** | `get_coin_balance` / `get_wallet_positions` / `get_trade_logs` / `get_limit_orders` | `X-Signature` |
 | **交易 trade** | `solana_swap` / `bsc_swap` / `limit_order` | `X-Signature` + 交易授权：市价单 `params.teeAuth`（交易意图），限价买单 `params.teeOrderAuth`（LIMIT_BUY 授权） |
 
@@ -207,6 +207,7 @@ logearn_curl get_native_price '{}'
 | `filter_signal` | 多链 AI 信号搜索，支持按信号类型/时间区间/触发次数筛选 | **2 credits** | — |
 | `get_follow_tx` | 查询关注的地址最新链上交易 | **2 credits** | — |
 | `get_hot_list` | 查询五分钟/1小时热门代币榜单 | 1 credit      | — |
+| `get_callouts` | 全平台喊单流（GMGN / Axiom / Pump / FOMO / X + LogEarn 自有喊单） | 1 credit      | — |
 | `get_kline_list` | 获取代币的历史K线数据| 1 credit      | `base`,`chain` |
 | `get_token_info` | 查询代币详情，包括八大实时持仓指标  | 1 credit      | `params.base`, `chain` |
 | `get_coin_balance` | 查询所有交易账号余额 | **免费**（1次/s）| 无必填（`address` 可选，不传 = 账户下所有钱包） |
@@ -313,6 +314,89 @@ logearn_curl get_hot_list '{"chain":["3","56"],"tokenGroupId":12}'
   { "...包含信号数据的 Token 对象, 见文末数据对象说明" },  
 ]
 ```
+
+---
+
+#### Skill: `get_callouts` — 全平台喊单流
+
+与 LogEarn 网页「喊单」信息流同一数据源：外部平台（GMGN / Axiom / Pump / FOMO / X）的喊单原样展示；LogEarn 自有喊单（`platform = "logearn"`）额外带 `own` 字段 = 喊单人资料 + 关联仓位的实时盈亏 + 互动数。每次最多返回 200 条，按 `sort_field` 排序，用 `cursor` 翻页。
+
+**请求参数**（全部可选，空值不过滤）:
+
+| 字段 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `chain` | `string` | `sol,solana,bsc,bnb,eth,ethereum,base` | 链名逗号串（喊单表存的是链名，不是数字 ID） |
+| `platform` | `string` | — | 平台逗号串：`logearn,gmgn,axiom,pump,fomo,twitter` |
+| `token` | `string` | — | 只看某个代币（CA 精确匹配） |
+| `tokens` | `string` | — | 代币 CA 白名单，逗号分隔 |
+| `holding` | `string` | — | `true` 仍持仓 / `false` 已清仓 |
+| `kind` | `string` | — | 喊单类型 |
+| `min_mcap` / `max_mcap` | `number` | — | 喊单市值区间（USD） |
+| `min_balance_usd` / `max_balance_usd` | `number` | — | 喊单人持仓价值区间（USD） |
+| `min_pnl_usd` / `max_pnl_usd` | `number` | — | 盈亏区间（USD） |
+| `min_pnl_pct` / `max_pnl_pct` | `number` | — | 收益率区间（%） |
+| `min_followers` / `max_followers` | `number` | — | 喊单人粉丝数区间 |
+| `min_age_minutes` / `max_age_minutes` | `number` | — | 喊单距今分钟数区间 |
+| `min_text_len` / `max_text_len` | `number` | — | 正文长度区间 |
+| `sort_field` | `string` | `id` | `id`（最新）/ `call_mcap` / `balance_usd` / `caller_followers` / `pnl_usd` / `pnl` |
+| `sort_direction` | `string` | `desc` | `asc` / `desc` |
+| `cursor` | `string` | — | 翻页：传上一页最后一条的 `id`，返回 `id < cursor` 的数据 |
+
+**请求示例**:
+
+```bash
+# 最新 200 条全平台喊单
+logearn_curl get_callouts '{}'
+
+# 只看 Solana 上 LogEarn 自有、仍持仓的喊单
+logearn_curl get_callouts '{"chain":"sol,solana","platform":"logearn","holding":"true"}'
+
+# 某个代币的全部喊单
+logearn_curl get_callouts '{"token":"Hs78KxVJhxVrk6E5YasrLgj5HqQckEscRdUERnzmpump"}'
+```
+
+**响应结构**（按 `chain` 参数分桶，合并各桶即可）:
+
+```json
+{
+  "sol,solana,bsc,bnb,eth,ethereum,base": [
+    {
+      "id": 123456,
+      "platform": "gmgn",
+      "chain": "sol",
+      "token_ca": "Hs78...pump",
+      "token_symbol": "XXX",
+      "caller_handle": "someone",
+      "caller_followers": 1200,
+      "text_raw": "喊单正文",
+      "call_mcap": 85000,
+      "pnl": 120.5,
+      "pnl_usd": 340.2,
+      "balance_usd": 560,
+      "called_at": 1734567890,
+      "own": null
+    },
+    {
+      "id": 123457,
+      "platform": "logearn",
+      "own": {
+        "id": "88",
+        "callerId": "12",
+        "identity": { "username": "quietfalcon42", "displayName": "Quiet Falcon", "avatar": null, "wallet": "3w2T..." },
+        "text": "喊单正文",
+        "positionId": "37584974",
+        "state": "open",
+        "position": { "holdUsd": 520.1, "pnlUsd": 130.4, "returnRate": 0.33, "maxReturn": 1.8, "mcapUsd": 92000 },
+        "stat": { "pv": 1024, "likes": 12, "comments": 3 }
+      }
+    }
+  ]
+}
+```
+
+- 外部平台喊单：字段为采集到的原样数据，`own = null`。
+- LogEarn 自有喊单：以 `own` 为准（持仓 / 盈亏 / 最高收益都是该喊单关联仓位的实时值；`returnRate`、`maxReturn` 为小数，`maxReturn = (最高价 − 均价) / 均价`）。被喊单人隐藏的喊单不会返回。
+- 实时推送见 WebSocket topic `logearn_callouts`（`ws_api.md`）。
 
 ---
 
