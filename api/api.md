@@ -212,6 +212,8 @@ logearn_curl get_native_price '{}'
 | `send_callout_effect` | 发送 K 线喊单特效（进入喊单流） | **免费**（1次/s）+ 特效 AI 积分 | `chain`,`tokenCa`,`effectCode` |
 | `get_kline_list` | 获取代币的历史K线数据| 5 credits     | `base`,`chain` |
 | `get_token_info` | 查询代币详情，包括八大实时持仓指标  | 5 credits     | `params.base`, `chain` |
+| `get_pool_list` | 指定代币的流动性池子列表 | 5 credits     | `tokenAddress` 或 `poolAddress` |
+| `get_native_price` | Native 币（SOL / BNB）行情价 | 5 credits     | — |
 | `get_coin_balance` | 查询所有交易账号余额 | **免费**（1次/s）| 无必填（`address` 可选，不传 = 账户下所有钱包） |
 | `get_wallet_positions` | 所有交易账户仓位查询 | **免费**（1次/s）  | 无必填（`address` 可选，不传 = 账户下所有钱包） |
 | `solana_swap` | Solana 交易 | **免费**（1次/s）  | `caller`、`eventType`、`action` |
@@ -224,7 +226,7 @@ logearn_curl get_native_price '{}'
 
 ### POST /open/api/v1/call/{skillCode}
 
-技能调用核心接口。每次调用消耗 对应的 **credit**，受 API Key 的 `credits_per_minute` 限速约束。
+技能调用核心接口。每次调用消耗对应的 **credit**（单价见上表，以线上 `api_skill.price_per_call` 为准），受 API Key 的 `credits_per_minute` 限速约束；**免费**技能不扣 credit，按每个 API Key 每 5 秒最多 5 次限流。
 
 **鉴权**: 请求头 `X-Api-Key` + 规范请求头；账户读 / 交易另需 `X-Signature`（见上文「鉴权方式」）
 

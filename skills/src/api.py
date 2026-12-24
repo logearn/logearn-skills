@@ -284,12 +284,12 @@ def get_native_price(chain: int = None) -> dict:
 
 
 def get_all_signal(chain: list = None) -> dict:
-    """AI综合信号 — 3 credits"""
+    """AI综合信号 — 15 credits"""
     return call_skill('get_all_signal', {'chain': chain or ['3', '56']})
 
 
 def get_hot_list(chain: list = None, token_group_id: int = None) -> dict:
-    """热门榜单 — 1 credit"""
+    """热门榜单 — 5 credits"""
     body = {'chain': chain or ['3', '56']}
     if token_group_id is not None:
         body['tokenGroupId'] = token_group_id
@@ -298,7 +298,7 @@ def get_hot_list(chain: list = None, token_group_id: int = None) -> dict:
 
 def get_kline_list(base: str, chain: str = None, interval_time: int = None,
                    end_time: int = None, page_size: int = None) -> dict:
-    """K线数据 — 2 credits"""
+    """K线数据 — 5 credits"""
     body = {'base': base}
     if chain:         body['chain']        = chain
     if interval_time: body['intervalTime'] = interval_time
@@ -308,13 +308,13 @@ def get_kline_list(base: str, chain: str = None, interval_time: int = None,
 
 
 def get_token_info(base: str, chain: list = None) -> dict:
-    """Token详情 — 1 credit"""
+    """Token详情 — 5 credits"""
     params = {'base': base}
     return call_skill('get_token_info', {'chain': chain or [3], 'params': params})
 
 
 def get_token_signal(index_token_address: str, chain: str = None) -> dict:
-    """Token历史信号 — 1 credit"""
+    """Token历史信号 — 10 credits"""
     body = {'index_token_address': index_token_address}
     if chain:
         body['chain'] = chain
@@ -322,7 +322,7 @@ def get_token_signal(index_token_address: str, chain: str = None) -> dict:
 
 
 def get_follow_tx(chain: list = None) -> dict:
-    """关注地址交易 — 2 credits"""
+    """关注地址交易 — 10 credits"""
     body = {}
     if chain is not None:
         body['chain'] = [str(c) for c in chain]
@@ -332,7 +332,7 @@ def get_follow_tx(chain: list = None) -> dict:
 def filter_signal(chain: list = None, signal_type: str = None, signal_begin_time: int = None,
                   signal_end_time: int = None, min_signal_count: int = None,
                   max_signal_count: int = None, page_num: int = None, page_size: int = None) -> dict:
-    """AI信号搜索 — 2 credits
+    """AI信号搜索 — 10 credits
 
     signal_begin_time 文档标注为选填，但服务端未传时返回 data=null，因此这里
     客户端兜底默认回退到 24 小时前，确保始终能拿到数据。
@@ -355,7 +355,7 @@ def filter_signal(chain: list = None, signal_type: str = None, signal_begin_time
 # ---------------------------------------------------------------------------
 
 def get_coin_balance(address: str = None, chain: int = None) -> dict:
-    """账号Coin余额 — 1 credit（账户读，需签名）"""
+    """账号Coin余额 — 免费（账户读，需签名）"""
     body = {}
     if chain is not None:   body['chain']   = chain
     if address is not None: body['address'] = address
