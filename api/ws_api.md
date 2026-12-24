@@ -208,7 +208,7 @@ wss://api.logearn.com/logearn/ws-skill?apiKey=<your_api_key>
 
 ### 3. 关注地址实时交易明细 `/notification_stream/${uid}`
 
-订阅我在 LogEarn 平台关注的聪明钱地址的实时链上交易。需先登录 https://logearn.com 获取个人 `uid`。
+订阅我在 LogEarn 平台关注的聪明钱地址的实时链上交易。需先登录 https://logearn.com 获取个人 `uid`（形如 `acc_49AQWMR188RQP`）。**只能订阅自己的 uid**：服务端会校验 uid 属于该 API Key 所在账户，否则返回 `FORBIDDEN_TOPIC` 且不建立订阅。
 
 **订阅示例**：
 
@@ -355,6 +355,8 @@ print(json.dumps(formatted_token or formatted_signal, ensure_ascii=False, indent
 | `INVALID_API_KEY` | API Key 无效或过期 |
 | `INSUFFICIENT_POINTS` | 积分不足，拒绝连接 |
 | `POINTS_EXHAUSTED` | 推送过程中积分耗尽，终止流 |
+| `FORBIDDEN_TOPIC` | 订阅了别人的个人数据流（`/notification_stream/${uid}` 的 uid 不是该 API Key 所属账户） |
+| `MISSING_TOPIC` | 订阅请求缺少 `topic` |
 | `UNKNOWN_ACTION` | 不支持的 action 类型 |
 
 错误消息格式：

@@ -446,7 +446,7 @@ logearn_curl publish_callout '{"chain":"sol","tokenCa":"Hs78KxVJhxVrk6E5YasrLgj5
 
 #### Skill: `send_callout_effect` — 发送喊单特效（交易档，需 `X-Signature`，免费 + 特效 Credit）
 
-K 线打赏特效（像直播间送礼物），不需要持仓。技能调用免费（每个 API Key 每个技能每 5 秒最多 5 次），但按特效价格 × 次数另扣 **Credit**（与 API 调用同一个 Credit 余额，即网页上的 AI 积分）。特效会作为 `kind = "effect"` 的喊单进入喊单流：同一账户同一代币 5 分钟内的多次特效合并为一条（只累加 `effectCount`，不再推送新消息）。
+K 线打赏特效（像直播间送礼物），不需要持仓。**扣费与官网完全一致**：技能调用本身免费、不按 API 单价扣（每个 API Key 每个技能每 5 秒最多 5 次），只按「特效单价 × `count`」扣 **Credit**（与 API 调用同一个 Credit 余额，即网页上的 AI 积分）。特效会作为 `kind = "effect"` 的喊单进入喊单流：同一账户同一代币 5 分钟内的多次特效合并为一条（只累加 `effectCount`，不再推送新消息）。
 
 **请求参数**:
 

@@ -153,7 +153,7 @@ LogEarn 提供 6 种 WebSocket 实时数据流，无需轮询即可订阅最新�
 |--------|-----------|------|
 | 实时代币行情 | `/token_stream_v2:<chainID>` | 全量代币实时价格与指标更新 |
 | 全量 AI 信号 | `/notification_stream` | 所有类型 AI 信号实时推送 |
-| 关注地址交易 | `/notification_stream/<uid>` | 我关注的聪明钱实时链上交易 |
+| 关注地址交易 | `/notification_stream/<uid>` | 我关注的聪明钱实时链上交易（只能订阅自己的 uid） |
 | 实时 K 线 | `/kline_v2:<chainID>:<token>:<resolution>` | 指定代币实时 K 线 |
 | 代币交易明细 | `/token:tx:<chainID>:<token>` | 指定代币实时买卖记录 |
 | 全平台喊单 | `logearn_callouts` | 外部平台 + LogEarn 自有新喊单（含喊单特效 `kind=effect`）+ DexScreener 付费事件 |
