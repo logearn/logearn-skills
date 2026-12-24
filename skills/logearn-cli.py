@@ -61,6 +61,10 @@ Trade  real funds:
   log-swap-bsc          BSC 买卖                       --caller <wallet> --event buy|sell --action '<json:tokenIn,tokenOut,amountIn>' [--slippage 0.5] [--min-out <n>]
   log-limit-order       挂限价单（买单自动签授权）     --caller <wallet> --token <addr> --action '<json>' (--mcap <美元市值> | --price <币本位价>) [--chain 3] [--event 1|2]
 
+Callout（写内容免费，需 Secret 签名）:
+  log-publish-callout   发布喊单                       --chain sol|bsc --token <CA> --text <正文> --wallet <钱包> [--position <仓位id>] [--images url1,url2]
+  log-send-effect       发送 K 线喊单特效（另扣特效 AI 积分）  --chain sol|bsc --token <CA> --effect rocket|pump|hammer|shock|ngu|tweet|countdown|stampede [--count 1] [--text <tweet 文字>] [--dir up|down]
+
 Account:
   log-quota             配额余额
 
@@ -343,6 +347,21 @@ def main():
         data = helpers.unwrap(res, 'limit-order')
         print(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True))
 
+
+    elif cmd == 'log-publish-callout':
+        for k in ('chain', 'token', 'text', 'wallet'):
+            if k not in opts: die(f'--{k} is required')
+        res = api.publish_callout(opts['chain'], opts['token'], opts['text'], wallet=opts['wallet'],
+                                  position_id=int(opts['position']) if 'position' in opts else None,
+                                  images=opts['images'].split(',') if 'images' in opts else None)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+
+    elif cmd == 'log-send-effect':
+        for k in ('chain', 'token', 'effect'):
+            if k not in opts: die(f'--{k} is required')
+        params = {'text': opts['text']} if 'text' in opts else ({'dir': opts['dir']} if 'dir' in opts else None)
+        res = api.send_callout_effect(opts['chain'], opts['token'], opts['effect'], count=int(opts.get('count', 1)), params=params)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
 
     elif cmd == 'log-quota':
         res = api.get_quota()

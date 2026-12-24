@@ -29,24 +29,31 @@ python skills/logearn-cli.py <命令> [参数]
 
 ## 命令速查
 
-| 命令 | 说明 | 必填参数 |
-|------|------|---------|
-| `log-get-native-price` | SOL/BNB 实时价格（公开读，需 API Key） | — |
-| `log-get-24h-signals` | 24h 内所有 AI 信号（15 credits） | — |
-| `log-filter-signal` | AI 信号搜索，按类型/时间区间/触发次数（10 credits） | — |
-| `log-get-hot` | 热门代币榜单（5 credits） | `--group 5m\|1h` |
-| `log-get-token-info` | 代币详情 + 八大持仓指标（5 credits） | `--token` `--chain` |
-| `log-get-token-signal` | 代币历史 AI 信号（10 credits） | `--token` `--chain` |
-| `log-get-follow-tx` | 关注的聪明钱最新链上交易（10 credits） | — |
-| `log-get-kline` | 历史 K 线（5 credits） | `--token` `--chain` |
-| `log-get-balance` | 钱包余额（免费，账户读需签名） | `--address` `--chain`（均可选） |
-| `log-get-positions` | 持仓列表（免费） | `--address`（可选） |
-| `log-get-trade-logs` | 交易明细（免费） | `--address`（可选） |
-| `log-get-limit-orders` | 限价单列表（免费） | `--address`（可选） |
-| `log-swap-solana` | Solana 买卖 （免费，需 Secret + 交易意图） | `--caller` `--event` `--action`（可选 `--slippage` `--min-out`） |
-| `log-swap-bsc` | BSC 买卖 （免费，需 Secret + 交易意图） | `--caller` `--event` `--action`（可选 `--slippage` `--min-out`） |
-| `log-limit-order` | 挂限价单（买单自动签授权，需 Secret） | `--caller` `--token` `--action` + `--mcap` 或 `--price` |
-| `log-quota` | 查询 Credit 余额（免费） | — |
+单价以线上 `api_skill.price_per_call` 为准（2026-12-24 起）；免费命令按每个 API Key 每 5 秒最多 5 次限流。
+
+| 命令 | 说明 | 消耗 | 必填参数 |
+|------|------|------|---------|
+| `log-get-native-price` | SOL/BNB 实时价格 | 5 credits | — |
+| `log-get-24h-signals` | 24h 内所有 AI 信号 | 15 credits | — |
+| `log-filter-signal` | AI 信号搜索，按类型/时间区间/触发次数 | 10 credits | — |
+| `log-get-hot` | 热门代币榜单 | 5 credits | `--group 5m\|1h` |
+| `log-get-token-info` | 代币详情 + 八大持仓指标 | 5 credits | `--token` `--chain` |
+| `log-get-token-signal` | 代币历史 AI 信号 | 10 credits | `--token` `--chain` |
+| `log-get-follow-tx` | 关注的聪明钱最新链上交易 | 10 credits | — |
+| `log-get-kline` | 历史 K 线 | 5 credits | `--token` `--chain` |
+| `log-get-callouts` | 全平台喊单流（GMGN / Axiom / Pump / FOMO / X + LogEarn 自有，含喊单特效） | 5 credits | —（可选 `--chain` `--platform` `--token` `--holding` `--cursor`） |
+| `log-get-balance` | 钱包余额（账户读，需签名） | 免费 | `--address` `--chain`（均可选） |
+| `log-get-positions` | 持仓列表（账户读） | 免费 | `--address`（可选） |
+| `log-get-trade-logs` | 交易明细（账户读） | 免费 | `--address`（可选） |
+| `log-get-limit-orders` | 限价单列表（账户读） | 免费 | `--address`（可选） |
+| `log-swap-solana` | Solana 买卖（需 Secret + 交易意图） | 免费 | `--caller` `--event` `--action`（可选 `--slippage` `--min-out`） |
+| `log-swap-bsc` | BSC 买卖（需 Secret + 交易意图） | 免费 | `--caller` `--event` `--action`（可选 `--slippage` `--min-out`） |
+| `log-limit-order` | 挂限价单（买单自动签授权，需 Secret） | 免费 | `--caller` `--token` `--action` + `--mcap` 或 `--price` |
+| `log-publish-callout` | 发布喊单（需 Secret；与官网同一校验：持仓门槛 / 频控 / 钱包归属） | 免费 | `--chain` `--token` `--text` `--wallet`（门槛开启时还需 `--position`） |
+| `log-send-effect` | 发送 K 线喊单特效，进入喊单流（需 Secret；另按特效价格扣 AI 积分，不需要持仓） | 免费 + 特效积分 | `--chain` `--token` `--effect` |
+| `log-quota` | 查询 Credit 余额 | 免费 | — |
+
+> 买卖 / 限价单的计价币与官网一致：Solana 支持 SOL / USDC / USD1 / USDT，BSC 支持 BNB / USD1 / USDC / USDT / U（地址与精度见 [api/api.md](./api/api.md) 的「支持的计价币」）。
 
 ---
 
@@ -92,6 +99,24 @@ python skills/logearn-cli.py log-swap-solana \
   --event buy \
   --action '{"tokenIn":"So11111111111111111111111111111111111111112","tokenOut":"<token>","amountIn":"100000000","antiMev":1}'
 
+# 用 10 USDC 买入代币（USDC 精度 6：10 USDC = 10000000）
+python skills/logearn-cli.py log-swap-solana \
+  --caller Ax2dHBwWJ2DBoe2z5gjjeuGQuyqvnyzDCZXyc3FMSPBY \
+  --event buy \
+  --action '{"tokenIn":"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","tokenOut":"<token>","amountIn":"10000000","antiMev":1}'
+
+# 查看某代币的全平台喊单
+python skills/logearn-cli.py log-get-callouts --token FDBjQdN4Uf8rsJfn9eNRbmNjaQktCdqJ63Ptijfdpump
+
+# 发布喊单（position 取 log-get-positions 返回的仓位 id）
+python skills/logearn-cli.py log-publish-callout --chain sol \
+  --token FDBjQdN4Uf8rsJfn9eNRbmNjaQktCdqJ63Ptijfdpump \
+  --wallet Ax2dHBwWJ2DBoe2z5gjjeuGQuyqvnyzDCZXyc3FMSPBY --position 123456 --text '筹码峰突破，看 2x'
+
+# 给代币发 3 个火箭特效（同人同币 5 分钟内合并为一条喊单）
+python skills/logearn-cli.py log-send-effect --chain sol \
+  --token FDBjQdN4Uf8rsJfn9eNRbmNjaQktCdqJ63Ptijfdpump --effect rocket --count 3
+
 # 查询 Credit 余额
 python skills/logearn-cli.py log-quota
 ```
@@ -121,7 +146,7 @@ python skills/logearn-cli.py log-quota
 
 ## 实时数据（WebSocket）
 
-LogEarn 提供 5 种 WebSocket 实时数据流，无需轮询即可订阅最新行情、AI 信号推送、关注地址交易、K 线及链上买卖明细：
+LogEarn 提供 6 种 WebSocket 实时数据流，无需轮询即可订阅最新行情、AI 信号、关注地址交易、K 线、链上买卖明细与全平台喊单：
 
 | 数据流 | Topic 格式 | 说明 |
 |--------|-----------|------|
@@ -130,13 +155,16 @@ LogEarn 提供 5 种 WebSocket 实时数据流，无需轮询即可订阅最新�
 | 关注地址交易 | `/notification_stream/<uid>` | 我关注的聪明钱实时链上交易 |
 | 实时 K 线 | `/kline_v2:<chainID>:<token>:<resolution>` | 指定代币实时 K 线 |
 | 代币交易明细 | `/token:tx:<chainID>:<token>` | 指定代币实时买卖记录 |
+| 全平台喊单 | `logearn_callouts` | 外部平台 + LogEarn 自有新喊单（含喊单特效 `kind=effect`）+ DexScreener 付费事件 |
 
-完整接口文档：[ws_api.md](./ws_api.md)　　完整 Python Demo：[test_ws.py](./test_ws.py)
+**计费**：按推送流量计，每累计推送 100 KB 扣 10 积分（不足 100 KB 的尾数不扣）；连接时余额需 ≥ 1，推送中积分耗尽会断开。
+
+完整接口文档：[api/ws_api.md](./api/ws_api.md)　　完整 Python Demo：[test_ws.py](./test_ws.py)
 
 ---
 
 ## 文档
 
-- 详细接口说明：[api.md](./api.md)
-- WebSocket 实时数据：[ws_api.md](./ws_api.md)
-- AI Agent 接入指南：[skill.md](./skill.md)
+- 详细接口说明：[api/api.md](./api/api.md)
+- WebSocket 实时数据：[api/ws_api.md](./api/ws_api.md)
+- AI Agent 接入指南：[skills/skill.md](./skills/skill.md)
