@@ -208,7 +208,7 @@ wss://api.logearn.com/logearn/ws-skill?apiKey=<your_api_key>
 
 ### 3. 关注地址实时交易明细 `/notification_stream/${uid}`
 
-订阅我在 LogEarn 平台关注的聪明钱地址的实时链上交易。需先登录 https://logearn.com 获取个人 `uid`（形如 `acc_49AQWMR188RQP`）。**只能订阅自己的 uid**：服务端会校验 uid 属于该 API Key 所在账户，否则返回 `FORBIDDEN_TOPIC` 且不建立订阅。
+订阅我在 LogEarn 平台关注的聪明钱地址的实时链上交易。需先登录 https://logearn.com 获取个人 `uid`（形如 `acc_xxxxxxxxxxxxx`，在网页个人设置页复制）。**只能订阅自己的 uid**：服务端会校验 uid 属于该 API Key 所在账户，否则返回 `FORBIDDEN_TOPIC` 且不建立订阅。
 
 **订阅示例**：
 
