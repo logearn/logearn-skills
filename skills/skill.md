@@ -74,6 +74,7 @@ log-filter-signal      AI信号搜索（按类型/时间区间/触发次数）  
 log-get-hot            热门代币榜单               --group 5m|1h  [--chain 3,56]
 log-get-token-info     代币详情+八大持仓指标        --token <addr> --chain <3|56>
 log-get-token-signal   代币历史AI信号              --token <addr> --chain <3|56>
+log-get-pools          代币流动性池子列表           --token <addr> | --pool <pool_addr>
 log-get-kline          历史K线数据                 --token <addr> --chain <3|56> [--interval 900] [--size 96]
 log-get-follow-tx      关注的聪明钱最新链上交易       [--chain 3,56]
 ```
@@ -99,7 +100,7 @@ log-limit-order        挂限价单（买单自动签授权）  --caller <wallet
 
 ```
 log-publish-callout    发布喊单                    --chain sol|bsc --token <CA> --text <正文> --wallet <钱包> [--position <仓位id>] [--images url1,url2]
-log-send-effect        发送K线喊单特效（另扣特效AI积分）  --chain sol|bsc --token <CA> --effect rocket|pump|hammer|shock|ngu|tweet|countdown|stampede [--count 1] [--text <tweet文字>] [--dir up|down]
+log-send-effect        发送K线喊单特效（另扣特效Credit）  --chain sol|bsc --token <CA> --effect rocket|pump|hammer|shock|ngu|tweet|countdown|stampede [--count 1] [--text <tweet文字>] [--dir up|down]
 ```
 
 ### 账户管理
@@ -424,6 +425,43 @@ python logearn-cli.py log-filter-signal --chain 3 --type s300 --min 2
 
 ---
 
+### 17. 全平台喊单流
+
+**触发词**：「看看 XX 的喊单」「最近谁在喊单」「LogEarn 喊单」「只看持仓中的喊单」
+
+> 5 credits/次。`--platform` 可选 `logearn,gmgn,axiom,pump,fomo,twitter`；`--holding true` 只看喊单人仍持仓的；`--cursor` 传上一页最后一条的 `id` 翻页。实时增量请订阅 WS `logearn_callouts`。
+
+```bash
+# 某代币的全平台喊单
+python logearn-cli.py log-get-callouts --token <token_address>
+
+# 只看 LogEarn 自有、仍在持仓中的 Solana 喊单
+python logearn-cli.py log-get-callouts --chain sol,solana --platform logearn --holding true
+```
+
+---
+
+### 18. 发布喊单 / 发送喊单特效
+
+**触发词**：「帮我喊单 XX」「发个喊单」「给 XX 发个火箭特效」「给 XX 送特效」
+
+> 都**免费**（需 `LOGEARN_API_SECRET` 签名）。发布喊单与官网同一校验（持仓门槛 / 每分钟频控 / 钱包须属于本账户），`--position` 取 `log-get-positions` 返回的仓位 id；被拒时返回 `code 4001` + `data.reasons`（如 `hold_insufficient` / `rate_limited` / `no_wallet`，完整列表见 `api/api.md`）。
+> 特效不需要持仓，另按特效价格扣 Credit（与 API 同一余额）；`--effect` 取值 `rocket` / `pump` / `hammer` / `shock` / `ngu` / `tweet`（需 `--text`，≤40 字）/ `countdown`（需 `--dir up|down`）/ `stampede`；同人同币 5 分钟内的特效合并为一条喊单进入喊单流。
+
+```bash
+# Step 1：查持仓拿仓位 id
+python logearn-cli.py log-get-positions --address <wallet>
+
+# Step 2：发布喊单
+python logearn-cli.py log-publish-callout --chain sol --token <token_address> \
+  --wallet <wallet> --position <position_id> --text '筹码峰突破，看 2x'
+
+# 发 3 个火箭特效
+python logearn-cli.py log-send-effect --chain sol --token <token_address> --effect rocket --count 3
+```
+
+---
+
 ## 示例提示词
 - `使用 logearn, 查询一下过去5分钟的热门榜单，top 50 有哪些代币`
 - `使用 logearn, 查询一下过去5分钟精选信号有哪些代币`
@@ -446,6 +484,9 @@ python logearn-cli.py log-filter-signal --chain 3 --type s300 --min 2
 - `查询一下我 logearn api 额度使用情况`
 - `使用 logearn 查询 SOL 当前价格`
 - `使用 logearn 查询我关注的聪明钱最新交易动向`
+- `使用 logearn 看看 <token_address> 最近的喊单`
+- `使用 logearn 帮我喊单 <token_address>：筹码峰突破，看 2x`
+- `使用 logearn 给 <token_address> 发 3 个火箭特效`
 
 ## 注意事项
 
@@ -473,15 +514,3 @@ python logearn-cli.py log-filter-signal --chain 3 --type s300 --min 2
 | `Quota insufficient` | Credit 不足，到网页充值 |
 | 交易被拒签 | 检查金额是否过小（估算的最少获得量要 ≥ 1）、滑点是否合理、钱包地址是否属于该账户；限价买单还要确认 `LOGEARN_CLIENT_ID` 与 key 一致 |
 | `LIMIT_ORDER_AUTH_*` | 限价买单的授权缺失或与订单不一致：用 CLI 创建（自动签），自己写代码时按 `api.md` 的限价单授权说明 |
-
-### 发布喊单 / 发送喊单特效
-
-用户说「帮我喊单 XX」「给 XX 发个火箭特效」时使用（交易档，需 `LOGEARN_API_SECRET` 签名；参数与原因码见 `api/api.md` 的 `publish_callout` / `send_callout_effect`）：
-
-```python
-from api import publish_callout, send_callout_effect, call_skill
-# 喊单：先用 get_wallet_positions 找到该代币的仓位 id 与钱包
-publish_callout('sol', '<CA>', '筹码峰突破，看 2x', wallet='<钱包>', position_id=123456)
-# 特效（不需要持仓，另扣 AI 积分；同人同币 5 分钟内合并为一条喊单）
-send_callout_effect('sol', '<CA>', 'rocket', count=3)
-```

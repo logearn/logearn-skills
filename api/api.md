@@ -209,7 +209,7 @@ logearn_curl get_native_price '{}'
 | `get_hot_list` | 查询五分钟/1小时热门代币榜单 | 5 credits     | — |
 | `get_callouts` | 全平台喊单流（GMGN / Axiom / Pump / FOMO / X + LogEarn 自有喊单） | 5 credits     | — |
 | `publish_callout` | 以本账户身份发布喊单 | **免费**（1次/s） | `chain`,`tokenCa`,`text`,`wallet`,`positionId` |
-| `send_callout_effect` | 发送 K 线喊单特效（进入喊单流） | **免费**（1次/s）+ 特效 AI 积分 | `chain`,`tokenCa`,`effectCode` |
+| `send_callout_effect` | 发送 K 线喊单特效（进入喊单流） | **免费**（1次/s）+ 特效 Credit | `chain`,`tokenCa`,`effectCode` |
 | `get_kline_list` | 获取代币的历史K线数据| 5 credits     | `base`,`chain` |
 | `get_token_info` | 查询代币详情，包括八大实时持仓指标  | 5 credits     | `params.base`, `chain` |
 | `get_pool_list` | 指定代币的流动性池子列表 | 5 credits     | `tokenAddress` 或 `poolAddress` |
@@ -226,7 +226,7 @@ logearn_curl get_native_price '{}'
 
 ### POST /open/api/v1/call/{skillCode}
 
-技能调用核心接口。每次调用消耗对应的 **credit**（单价见上表，以线上 `api_skill.price_per_call` 为准），受 API Key 的 `credits_per_minute` 限速约束；**免费**技能不扣 credit，按每个 API Key 每 5 秒最多 5 次限流。
+技能调用核心接口。每次调用消耗对应的 **credit**（单价见上表，以线上 `api_skill.price_per_call` 为准），受 API Key 的 `credits_per_minute` 限速约束；**免费**技能不扣 credit，按每个 API Key 每个技能每 5 秒最多 5 次限流。
 
 **鉴权**: 请求头 `X-Api-Key` + 规范请求头；账户读 / 交易另需 `X-Signature`（见上文「鉴权方式」）
 
@@ -334,7 +334,7 @@ logearn_curl get_hot_list '{"chain":["3","56"],"tokenGroupId":12}'
 | `token` | `string` | — | 只看某个代币（CA 精确匹配） |
 | `tokens` | `string` | — | 代币 CA 白名单，逗号分隔 |
 | `holding` | `string` | — | `true` 仍持仓 / `false` 已清仓 |
-| `kind` | `string` | — | 喊单类型 |
+| `kind` | `string` | — | 喊单类型：`callout` 普通 / `declaration` 付费宣言 / `effect` 喊单特效 |
 | `min_mcap` / `max_mcap` | `number` | — | 喊单市值区间（USD） |
 | `min_balance_usd` / `max_balance_usd` | `number` | — | 喊单人持仓价值区间（USD） |
 | `min_pnl_usd` / `max_pnl_usd` | `number` | — | 盈亏区间（USD） |
@@ -402,42 +402,79 @@ logearn_curl get_callouts '{"token":"Hs78KxVJhxVrk6E5YasrLgj5HqQckEscRdUERnzmpum
 - LogEarn 自有喊单：以 `own` 为准（持仓 / 盈亏 / 最高收益都是该喊单关联仓位的实时值；`returnRate`、`maxReturn` 为小数，`maxReturn = (最高价 − 均价) / 均价`）。被喊单人隐藏的喊单不会返回。
 - 实时推送见 WebSocket topic `logearn_callouts`（`ws_api.md`）。
 
-#### Skill: `publish_callout` — 发布喊单（交易档，需 `X-Signature`）
+#### Skill: `publish_callout` — 发布喊单（交易档，需 `X-Signature`，免费）
 
-与官网发布框同一套后端校验（持仓门槛 / 每分钟频控 / 钱包须属于本账户 / 仓位与链、钱包、代币一致且未平仓）。不支持同步到 Pump / X（那由浏览器扩展完成）。
+以本账户身份发布一条喊单，与官网发布框同一套后端校验（持仓门槛 / 每分钟频控 / 钱包须属于本账户 / 仓位与链、钱包、代币一致且未平仓）。不支持同步到 Pump / X（那由浏览器扩展完成）。免费技能，按每个 API Key 每个技能每 5 秒最多 5 次限流。
 
-| 参数 | 必填 | 说明 |
-|------|------|------|
-| `chain` | 是 | `sol` / `bsc` / `base` / `eth` |
-| `tokenCa` | 是 | 代币合约地址 |
-| `text` | 是 | 喊单正文 |
-| `wallet` | 是 | 本账户钱包地址 |
-| `positionId` | 门槛开启时必填 | `get_wallet_positions` 返回的仓位 id |
-| `images` | 否 | 图片 URL 数组 |
-| `hide` | 否 | `{"amount":bool,"quantity":bool,"wallet":bool,"return":bool}` 隐藏仓位信息 |
-| `tokenSymbol` / `tokenName` / `tokenLogo` | 否 | 代币展示信息 |
+**请求参数**:
 
-业务拒绝返回 `code 4001`，`data.reasons` 为原因码数组（如 `hold_too_low` / `rate_limited` / `no_wallet`）。成功返回自有喊单视图（同 `get_callouts` 的 `own`）。
+| 字段 | 类型 | 必填 | 默认值 | 说明 |
+|------|------|------|--------|------|
+| `chain` | `string` | **必填** | — | 链名：`sol` / `bsc` / `base` / `eth` |
+| `tokenCa` | `string` | **必填** | — | 代币合约地址 |
+| `text` | `string` | **必填** | — | 喊单正文 |
+| `wallet` | `string` | **必填** | — | 本账户钱包地址 |
+| `positionId` | `integer` | 门槛开启时必填 | — | `get_wallet_positions` 返回的仓位 id |
+| `images` | `string[]` | 否 | `[]` | 图片 URL 数组 |
+| `hide` | `object` | 否 | — | 隐藏仓位信息：`{"amount":bool,"quantity":bool,"wallet":bool,"return":bool}` |
+| `tokenSymbol` / `tokenName` / `tokenLogo` | `string` | 否 | — | 代币展示信息 |
 
-```bash
-logearn_curl publish_callout '{"chain":"sol","tokenCa":"Hs78...pump","text":"筹码峰突破","wallet":"7xKX...","positionId":123456}'
-```
-
-#### Skill: `send_callout_effect` — 发送喊单特效（交易档，需 `X-Signature`）
-
-K 线打赏特效（像直播间送礼物），不需要持仓；按特效价格另扣 AI 积分（价格见 `callout_effect` 配置，官网 `/v2/callout/config` 的 `effects`）。特效会作为 `kind = "effect"` 的喊单进入喊单流：同一账户同一代币 5 分钟内的多次特效合并为一条（只累加 `effectCount`，不再推送新消息）。
-
-| 参数 | 必填 | 说明 |
-|------|------|------|
-| `chain` / `tokenCa` | 是 | 同上 |
-| `effectCode` | 是 | 特效代码 |
-| `count` | 否 | 连击数 1~20，默认 1 |
-| `params` | 部分特效 | `tweet`：`{"text":"≤40 字"}`；`countdown`：`{"dir":"up"\|"down"}` |
-| `tokenSymbol` / `tokenName` / `tokenLogo` | 否 | 代币展示信息 |
+**请求示例**:
 
 ```bash
-logearn_curl send_callout_effect '{"chain":"sol","tokenCa":"Hs78...pump","effectCode":"rocket","count":3}'
+logearn_curl publish_callout '{"chain":"sol","tokenCa":"Hs78KxVJhxVrk6E5YasrLgj5HqQckEscRdUERnzmpump","text":"筹码峰突破，看 2x","wallet":"Ax2dHBwWJ2DBoe2z5gjjeuGQuyqvnyzDCZXyc3FMSPBY","positionId":123456}' signed
 ```
+
+**响应结构**: 成功返回自有喊单视图（同 `get_callouts` 行里的 `own`）。业务拒绝返回：
+
+```json
+{ "code": 4001, "msg": "callout_rejected", "data": { "reasons": ["hold_insufficient"] } }
+```
+
+| 原因码 | 说明 |
+|--------|------|
+| `no_wallet` | 钱包不属于本账户 |
+| `position_required` / `position_invalid` | 缺仓位 / 仓位与链、钱包、代币不一致或已平仓 |
+| `hold_insufficient` / `hold_unverifiable` | 持仓价值低于门槛 / 无法核实持仓 |
+| `already_called` | 该代币已喊过单 |
+| `text_empty` / `text_too_long` | 正文为空 / 超长 |
+| `too_many_images` / `image_invalid` | 图片过多 / 图片链接不合法 |
+| `token_not_ready` | 代币信息未就绪 |
+| `rate_limited` | 超过每分钟发布频控 |
+
+---
+
+#### Skill: `send_callout_effect` — 发送喊单特效（交易档，需 `X-Signature`，免费 + 特效 Credit）
+
+K 线打赏特效（像直播间送礼物），不需要持仓。技能调用免费（每个 API Key 每个技能每 5 秒最多 5 次），但按特效价格 × 次数另扣 **Credit**（与 API 调用同一个 Credit 余额，即网页上的 AI 积分）。特效会作为 `kind = "effect"` 的喊单进入喊单流：同一账户同一代币 5 分钟内的多次特效合并为一条（只累加 `effectCount`，不再推送新消息）。
+
+**请求参数**:
+
+| 字段 | 类型 | 必填 | 默认值 | 说明 |
+|------|------|------|--------|------|
+| `chain` | `string` | **必填** | — | 链名：`sol` / `bsc` / `base` / `eth` |
+| `tokenCa` | `string` | **必填** | — | 代币合约地址 |
+| `effectCode` | `string` | **必填** | — | 特效代码，见下表 |
+| `count` | `integer` | 否 | `1` | 连击数 1~20 |
+| `params` | `object` | 部分特效必填 | — | `tweet`：`{"text":"≤40 字"}`；`countdown`：`{"dir":"up"\|"down"}` |
+| `tokenSymbol` / `tokenName` / `tokenLogo` | `string` | 否 | — | 代币展示信息 |
+
+**特效与价格**（Credit / 次，以线上 `callout_effect` 表为准）:
+
+| `effectCode` | 价格 | `effectCode` | 价格 |
+|------|------|------|------|
+| `rocket` | 10 | `shock` | 10 |
+| `pump` | 10 | `ngu` | 10 |
+| `hammer` | 10 | `tweet` | 10 |
+| `countdown` | 50 | `stampede` | 100 |
+
+**请求示例**:
+
+```bash
+logearn_curl send_callout_effect '{"chain":"sol","tokenCa":"Hs78KxVJhxVrk6E5YasrLgj5HqQckEscRdUERnzmpump","effectCode":"rocket","count":3}' signed
+```
+
+**响应结构**: 成功返回 `{"price": 单价, "credits": 扣费后的 Credit 余额}`；业务拒绝同 `publish_callout` 结构（`code 4001`），原因码：`effect_invalid`（特效不存在或已下线）/ `params_invalid`（tweet / countdown 参数不合法）/ `insufficient_credits`（Credit 不足）。
 
 ---
 
@@ -577,6 +614,7 @@ logearn_curl filter_signal '{
 | 字段 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
 | `chain` | `string[]` | 否 | `["3"]` | 链 ID 列表（`"3"`=Solana，`"56"`=BSC），支持多链合并 |
+| `params.is_public` | `string` | 否 | — | `"1"` = 查官方精选聪明钱榜单的交易；不传 = 查自己关注的地址 |
 
 
 **请求示例**:
@@ -597,6 +635,31 @@ logearn_curl get_follow_tx '{
   { "...包含信号数据的 Token 对象, 见文末数据对象说明" },  
 ```
 
+
+#### Skill: `get_pool_list` — 查询代币的流动性池子列表
+
+按代币地址查它所有的流动性池子，或按池子地址查单个池子（二选一，`tokenAddress` 优先）。
+
+**请求参数**:
+
+| 字段 | 类型 | 必填 | 默认值 | 说明 |
+|------|------|------|--------|------|
+| `tokenAddress` | `string` | 二选一 | — | 代币合约地址，返回该代币的全部池子 |
+| `poolAddress` | `string` | 二选一 | — | 池子地址，返回该池子 |
+
+**请求示例**:
+
+```bash
+logearn_curl get_pool_list '{"tokenAddress":"FDBjQdN4Uf8rsJfn9eNRbmNjaQktCdqJ63Ptijfdpump"}'
+```
+
+**响应结构**:
+
+```json
+{ "pools": [ { "...池子维度信息（池子地址、协议、两种币、流动性等）" } ] }
+```
+
+---
 
 #### Skill: `get_kline_list` — 获取代币的历史K线数据
 
@@ -714,10 +777,11 @@ logearn_curl get_coin_balance '{"address":"0xed2eebf5929f9230a48dfbae0ca085e7a14
 | `chain` | `integer` | 否 | — | 链 ID：3=Solana，56=BSC |
 | `page_size` | `integer` | 否 | `20` | 每页条数 |
 | `page_num` | `integer` | 否 | `0` | 页码（从 0 开始） |
-| `sort_field` | `string` | 否 | `open_position_time` | 排序字段（`open_position_time` / `value_usd` 等） |
-| `sort_direction` | `string` | 否 | `desc` | 排序方向：`asc` / `desc` |
-| `hold_amount` | `string` | 否 | `"1"` | 最低持仓数量过滤 |
-| `wcoin_scale` | `integer` | 否 | `9` | 小数位精度 |
+| `sort_direction` | `string` | 否 | `desc` | 排序方向：`asc` / `desc`（按开仓时间） |
+| `hold_amount` | `integer` | 否 | — | `1` = 只看仍有持仓的，`0` = 只看已清仓的；不传 = 全部 |
+| `index_token_address` | `string` | 否 | — | 只看某个代币的仓位 |
+| `strategy_id` | `integer` | 否 | — | 只看某个跟单策略产生的仓位 |
+| `copied_address` | `string` | 否 | — | 只看跟单某个地址产生的仓位 |
 
 **请求示例**:
 
@@ -730,9 +794,8 @@ logearn_curl get_wallet_positions '{
     "address": "Ax2dHBwWJ2DBoe2z5gjjeuGQuyqvnyzDCZXyc3FMSPBY,0xed2eebf5929f9230a48dfbae0ca085e7a1425e6f",
     "page_size": 20,
     "page_num": 0,
-    "sort_field": "open_position_time",
     "sort_direction": "desc",
-    "hold_amount": "1"
+    "hold_amount": 1
   }' signed
 ```
 
@@ -833,7 +896,8 @@ logearn_curl get_wallet_positions '{
 |------|------|------|--------|------|
 | `address` | `string` | 否 | — | 钱包地址，多地址用英文逗号分隔 |
 | `chain` | `integer` | 否 | — | 链 ID：3=Solana，56=BSC |
-| `status` | `integer` | 否 | `1` | 订单状态：-1=已取消，0=未执行，1=已执行，2=已过期 |
+| `status` | `integer` | 否 | — | 订单状态：-1=已取消，0=未执行，1=已执行，2=已过期；不传 = 全部 |
+| `base` | `string` | 否 | — | 只看某个代币（代币地址）的限价单 |
 | `page_size` | `integer` | 否 | `100` | 每页条数 |
 | `page_num` | `integer` | 否 | `0` | 页码（从 0 开始） |
 
@@ -882,7 +946,10 @@ logearn_curl get_limit_orders '{"address":"Ax2dHBwWJ2DBoe2z5gjjeuGQuyqvnyzDCZXyc
 |------|------|------|--------|------|
 | `address` | `string` | 否  | — | 钱包地址，多地址用英文逗号分隔（Solana / EVM 可混合） |
 | `chain` | `string` | 否 | - | 链 ID：`"3"`=Solana，`"56"`=BSC（`protocol` 由服务端自动推导） |
-| `wcoin` | `string` | 否 | chain=3 时自动填 SOL 地址 | 原生币合约地址 |
+| `index_token_address` | `string` | 否 | — | 只看某个代币的交易 |
+| `begin_time` / `end_time` | `integer` | 否 | — | 时间范围（Unix 秒） |
+| `trade_type` | `string` | 否 | — | 交易类型过滤，逗号分隔多值，原样透传 |
+| `status` | `string` | 否 | — | 交易状态过滤，逗号分隔多值，原样透传 |
 | `page_size` | `integer` | 否 | `100` | 每页条数 |
 | `page_num` | `integer` | 否 | `0` | 页码（从 0 开始） |
 

@@ -49,10 +49,11 @@ Data:
   log-get-token-info    查询代币详情，包括八大实时持仓指标     --token <addr> [--chain 3]
   log-get-token-signal  查询某一个代币所有历史信号，包括【早期精选、 回撤反弹、休眠后苏醒、蓝筹共振】    --token <addr> [--chain 3]
   log-get-follow-tx     查询关注的聪明錢最新链上交易         [--chain 3,56]
+  log-get-pools         查询代币的流动性池子列表          --token <addr> | --pool <pool_addr>
   log-get-kline         获取代币的历史K线数据             --token <addr> [--chain 3] [--interval 900] [--size 96] [--end <unix>]
   log-get-balance       查询所有交易账号余额              [--address <wallet>] [--chain 3]
 
-  log-get-positions     所有交易账户仓位查询              [--address <wallet>] [--size 20] [--page 0] [--sort field] [--dir asc|desc]
+  log-get-positions     所有交易账户仓位查询              [--address <wallet>] [--size 20] [--page 0] [--dir asc|desc]
   log-get-trade-logs    查询所有交易明细                [--address <wallet>] [--chain 3] [--size 100] [--page 0]
   log-get-limit-orders  查询所有限价单                  [--address <wallet>] [--status -1|0|1|2]
 
@@ -63,7 +64,7 @@ Trade  real funds:
 
 Callout（写内容免费，需 Secret 签名）:
   log-publish-callout   发布喊单                       --chain sol|bsc --token <CA> --text <正文> --wallet <钱包> [--position <仓位id>] [--images url1,url2]
-  log-send-effect       发送 K 线喊单特效（另扣特效 AI 积分）  --chain sol|bsc --token <CA> --effect rocket|pump|hammer|shock|ngu|tweet|countdown|stampede [--count 1] [--text <tweet 文字>] [--dir up|down]
+  log-send-effect       发送 K 线喊单特效（另扣特效 Credit）  --chain sol|bsc --token <CA> --effect rocket|pump|hammer|shock|ngu|tweet|countdown|stampede [--count 1] [--text <tweet 文字>] [--dir up|down]
 
 Account:
   log-quota             配额余额
@@ -190,6 +191,11 @@ def main():
     if cmd == 'log-get-native-price':
         chain = int(opts['chain']) if 'chain' in opts else None
         res   = api.get_native_price(chain=chain)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+
+    elif cmd == 'log-get-pools':
+        if 'token' not in opts and 'pool' not in opts: die('--token or --pool is required')
+        res = api.get_pool_list(token_address=opts.get('token'), pool_address=opts.get('pool'))
         print(json.dumps(res, ensure_ascii=False, indent=2))
 
     elif cmd == 'log-get-callouts':

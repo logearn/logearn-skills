@@ -247,6 +247,8 @@ def get_callouts(**filters) -> list:
 
 
 def _ok(res):
+    if isinstance(res, dict) and res.get('code') == 4001:   # 喊单业务拒绝：带原因码
+        raise ApiError(f'callout_rejected: {",".join((res.get("data") or {}).get("reasons") or [])}')
     if not isinstance(res, dict) or res.get('code') != 200:
         raise ApiError(f'{(res.get("msg") or res.get("message")) if isinstance(res, dict) else res}')
     return res.get('data')
@@ -263,7 +265,7 @@ def publish_callout(chain: str, token_ca: str, text: str, wallet: str, position_
 
 
 def send_callout_effect(chain: str, token_ca: str, effect_code: str, count: int = 1, params: dict = None, **token_meta) -> dict:
-    """发送 K 线喊单特效（交易档，需 X-Signature；另按特效价格扣 AI 积分）。不需要持仓。
+    """发送 K 线喊单特效（交易档，需 X-Signature；另按特效价格扣 Credit（与 API 同一余额））。不需要持仓。
     effect_code 见官网 /v2/callout/config 的 effects；tweet 需 params={'text': ≤40 字}，countdown 需 params={'dir': 'up'|'down'}。
     同一账户同一代币 5 分钟内的特效合并为一条喊单进入喊单流。"""
     body = {'chain': chain, 'tokenCa': token_ca, 'effectCode': effect_code, 'count': count, 'params': params, **token_meta}
@@ -319,6 +321,12 @@ def get_token_signal(index_token_address: str, chain: str = None) -> dict:
     if chain:
         body['chain'] = chain
     return call_skill('get_token_signal', body)
+
+
+def get_pool_list(token_address: str = None, pool_address: str = None) -> dict:
+    """流动性池子列表 — 5 credits（tokenAddress / poolAddress 二选一）"""
+    body = {'tokenAddress': token_address} if token_address else {'poolAddress': pool_address}
+    return call_skill('get_pool_list', body)
 
 
 def get_follow_tx(chain: list = None) -> dict:

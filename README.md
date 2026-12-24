@@ -29,7 +29,7 @@ python skills/logearn-cli.py <命令> [参数]
 
 ## 命令速查
 
-单价以线上 `api_skill.price_per_call` 为准（2026-12-24 起）；免费命令按每个 API Key 每 5 秒最多 5 次限流。
+单价以线上 `api_skill.price_per_call` 为准（2026-12-24 起）；免费命令按每个 API Key 每个技能每 5 秒最多 5 次限流。
 
 | 命令 | 说明 | 消耗 | 必填参数 |
 |------|------|------|---------|
@@ -40,6 +40,7 @@ python skills/logearn-cli.py <命令> [参数]
 | `log-get-token-info` | 代币详情 + 八大持仓指标 | 5 credits | `--token` `--chain` |
 | `log-get-token-signal` | 代币历史 AI 信号 | 10 credits | `--token` `--chain` |
 | `log-get-follow-tx` | 关注的聪明钱最新链上交易 | 10 credits | — |
+| `log-get-pools` | 代币流动性池子列表 | 5 credits | `--token` 或 `--pool` |
 | `log-get-kline` | 历史 K 线 | 5 credits | `--token` `--chain` |
 | `log-get-callouts` | 全平台喊单流（GMGN / Axiom / Pump / FOMO / X + LogEarn 自有，含喊单特效） | 5 credits | —（可选 `--chain` `--platform` `--token` `--holding` `--cursor`） |
 | `log-get-balance` | 钱包余额（账户读，需签名） | 免费 | `--address` `--chain`（均可选） |
@@ -50,7 +51,7 @@ python skills/logearn-cli.py <命令> [参数]
 | `log-swap-bsc` | BSC 买卖（需 Secret + 交易意图） | 免费 | `--caller` `--event` `--action`（可选 `--slippage` `--min-out`） |
 | `log-limit-order` | 挂限价单（买单自动签授权，需 Secret） | 免费 | `--caller` `--token` `--action` + `--mcap` 或 `--price` |
 | `log-publish-callout` | 发布喊单（需 Secret；与官网同一校验：持仓门槛 / 频控 / 钱包归属） | 免费 | `--chain` `--token` `--text` `--wallet`（门槛开启时还需 `--position`） |
-| `log-send-effect` | 发送 K 线喊单特效，进入喊单流（需 Secret；另按特效价格扣 AI 积分，不需要持仓） | 免费 + 特效积分 | `--chain` `--token` `--effect` |
+| `log-send-effect` | 发送 K 线喊单特效，进入喊单流（需 Secret；另按特效价格扣 Credit（与 API 同一余额），不需要持仓） | 免费 + 特效 Credit | `--chain` `--token` `--effect` |
 | `log-quota` | 查询 Credit 余额 | 免费 | — |
 
 > 买卖 / 限价单的计价币与官网一致：Solana 支持 SOL / USDC / USD1 / USDT，BSC 支持 BNB / USD1 / USDC / USDT / U（地址与精度见 [api/api.md](./api/api.md) 的「支持的计价币」）。
