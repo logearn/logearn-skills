@@ -278,6 +278,8 @@ python logearn-cli.py log-get-positions --address <wallet_address>
 **触发词**：「用 X SOL 买入」「买这个 Token」「buy」
 
 > 1 SOL = 10⁹ lamports，0.1 SOL = `"100000000"`
+>
+> 也可以用稳定币买 / 卖（与官网一致）：Solana 支持 SOL / USDC / USD1 / USDT，BSC 支持 BNB / USD1 / USDC / USDT / U——把 `tokenIn`（买）或 `tokenOut`（卖）换成对应地址即可，`amountIn` 按该币精度（Solana 稳定币 6 位、BSC 稳定币 18 位）。地址表见 api.md「支持的计价币」。
 
 ```bash
 python logearn-cli.py log-swap-solana \

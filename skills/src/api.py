@@ -482,6 +482,36 @@ def _sign_raw(data: bytes) -> bytes:
 _NATIVE = {3: {'so11111111111111111111111111111111111111112', 'native'},
            56: {'0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c', '0x0000000000000000000000000000000000000000', 'native'}}
 _NATIVE_DECIMALS = {3: 9, 56: 18}
+# 计价币（与官网交易面板 logearn-web src/utils/trade_currency.ts 的 trade_currency_map 保持一致）：
+# 买入可用这些币支付、卖出可收这些币。地址小写 → 精度；稳定币按 $1 计价。
+_STABLES = {
+    3: {'epjfwdd5aufqssqem2qn1xzybapc8g4wegkzwytdt1v': 6,     # USDC
+        'usd1ttgy1n17neehlmeloaybftrbuserhqyiqzvemub': 6,      # USD1
+        'es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': 6},    # USDT
+    56: {'0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d': 18,     # USD1
+         '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d': 18,     # USDC
+         '0x55d398326f99059ff775485246999027b3197955': 18,     # USDT
+         '0xce24439f2d9c6a2289f741120fe202248b666666': 18},    # U
+}
+QUOTE_SYMBOLS = {3: {'SOL': 'So11111111111111111111111111111111111111112',
+                     'USDC': 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+                     'USD1': 'USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB',
+                     'USDT': 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'},
+                 56: {'BNB': '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c',
+                      'USD1': '0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d',
+                      'USDC': '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d',
+                      'USDT': '0x55d398326f99059ff775485246999027b3197955',
+                      'U': '0xce24439f2d9c6a2289f741120fe202248b666666'}}
+
+
+def _quote_of(chain_id: int, address: str):
+    """计价币（原生 / 稳定币）返回 (精度, USD 价或 None=原生取实时价)；非计价币返回 None。"""
+    a = str(address).lower()
+    if a in _NATIVE.get(chain_id, ()):
+        return (_NATIVE_DECIMALS[chain_id], None)
+    if a in _STABLES.get(chain_id, {}):
+        return (_STABLES[chain_id][a], 1)
+    return None
 DEFAULT_SLIPPAGE = 0.5
 
 
@@ -532,7 +562,11 @@ def estimate_min_out(*, chain_id: int, token_in: str, token_out: str, amount_in:
     nat = _NATIVE.get(chain_id)
     if nat is None:
         raise ApiError(f'不支持的链: {chain_id}')
-    buying = str(token_in).lower() in nat
+    q_in, q_out = _quote_of(chain_id, token_in), _quote_of(chain_id, token_out)
+    buying = q_in is not None
+    if not buying and q_out is None:
+        raise ApiError('tokenIn / tokenOut 必须有一个是计价币（原生币或 USDC/USDT/USD1 等，见 QUOTE_SYMBOLS）')
+    qdec, qprice = q_in if buying else q_out
     token = token_out if buying else token_in
     info = _find_token((get_token_info(base=token, chain=[chain_id]) or {}).get('data'))
     if not info:
@@ -541,17 +575,17 @@ def estimate_min_out(*, chain_id: int, token_in: str, token_out: str, amount_in:
     native_usd = Decimal(str(nres.get('price') or 0))
     tdec = int(info['decimals']); ndec = _NATIVE_DECIMALS[chain_id]
     price_usd = _token_price_usd(info, native_usd, ndec)                    # 单个 token 的 USD 价
-    if native_usd <= 0 or price_usd <= 0:
+    quote_usd = native_usd if qprice is None else Decimal(qprice)           # 计价币 USD 价
+    if quote_usd <= 0 or price_usd <= 0:
         raise ApiError('价格数据不可用，无法估算最少获得量')
     amt = Decimal(str(amount_in))
     if buying:
-        native_amt = amt / Decimal(10) ** ndec
-        usd = native_amt * native_usd
+        usd = amt / Decimal(10) ** qdec * quote_usd
         out = usd / price_usd * Decimal(10) ** tdec
     else:
         tokens = amt / Decimal(10) ** tdec
         usd = tokens * price_usd
-        out = usd / native_usd * Decimal(10) ** ndec
+        out = usd / quote_usd * Decimal(10) ** qdec
     min_out = int(out * (Decimal(1) - Decimal(str(slippage))) * Decimal('0.5'))
     if min_out <= 0:
         raise ApiError('金额太小，估算的最少获得量为 0')

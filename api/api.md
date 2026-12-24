@@ -967,8 +967,8 @@ logearn_curl get_trade_logs '{
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `tokenIn` | `string` | **必填** | 输入 Token 地址（买入时为原生币地址，卖出时为 Token 地址） |
-| `tokenOut` | `string` | **必填** | 输出 Token 地址（买入时为 Token 地址，卖出时为原生币地址） |
+| `tokenIn` | `string` | **必填** | 输入 Token 地址（买入时为**计价币**地址，卖出时为 Token 地址） |
+| `tokenOut` | `string` | **必填** | 输出 Token 地址（买入时为 Token 地址，卖出时为**计价币**地址） |
 | `amountIn` | `string` | **必填** | 输入数量（未处理精度的原始整数，如 lamports / wei） |
 | `timestamp` | `integer` | **必填** | 当前时间戳（毫秒） |
 | `key` | `string` | **必填** | 操作方向，与 `eventType` 一致：`"buy"` / `"sell"` |
@@ -1004,6 +1004,22 @@ logearn_curl get_trade_logs '{
 | `entrustConditionStopProfit1` ~ `entrustConditionStopProfit3` | `float` | 第 1~3 档条件止盈触发涨幅（%） |
 | `entrustStopProfit1` ~ `entrustStopProfit3` | `float` | 触发后的止盈目标涨幅（%） |
 | `entrustStopProfit1Percent` ~ `entrustStopProfit3Percent` | `float` | 触发后卖出仓位比例（%） |
+
+**支持的计价币**（与官网交易面板一致；买入用它支付、卖出收到它；`amountIn` 按该币精度的原始整数）：
+
+| 链 | 计价币 | 地址 | 精度 |
+|----|--------|------|------|
+| Solana (3) | SOL（原生） | `So11111111111111111111111111111111111111112` | 9 |
+| Solana (3) | USDC | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` | 6 |
+| Solana (3) | USD1 | `USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB` | 6 |
+| Solana (3) | USDT | `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB` | 6 |
+| BSC (56) | BNB（原生，WBNB 地址） | `0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c` | 18 |
+| BSC (56) | USD1 | `0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d` | 18 |
+| BSC (56) | USDC | `0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d` | 18 |
+| BSC (56) | USDT | `0x55d398326f99059ff775485246999027b3197955` | 18 |
+| BSC (56) | U | `0xce24439f2d9c6a2289f741120fe202248b666666` | 18 |
+
+用稳定币计价时，`min_amount_out` / `amount_usd` 公式里的「原生币价 / 原生币精度」换成「1 / 该稳定币精度」；CLI / SDK（`estimate_min_out`）已自动识别。
 
 **请求示例**（仅说明字段；实际下单需要 `params.teeAuth`，请用 CLI 或 SDK）:
 
