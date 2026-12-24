@@ -32,13 +32,13 @@ python skills/logearn-cli.py <命令> [参数]
 | 命令 | 说明 | 必填参数 |
 |------|------|---------|
 | `log-get-native-price` | SOL/BNB 实时价格（公开读，需 API Key） | — |
-| `log-get-24h-signals` | 24h 内所有 AI 信号（3 credits） | — |
-| `log-filter-signal` | AI 信号搜索，按类型/时间区间/触发次数（2 credits） | — |
-| `log-get-hot` | 热门代币榜单（1 credit） | `--group 5m\|1h` |
-| `log-get-token-info` | 代币详情 + 八大持仓指标（1 credit） | `--token` `--chain` |
-| `log-get-token-signal` | 代币历史 AI 信号（2 credits） | `--token` `--chain` |
-| `log-get-follow-tx` | 关注的聪明钱最新链上交易（2 credits） | — |
-| `log-get-kline` | 历史 K 线（1 credit） | `--token` `--chain` |
+| `log-get-24h-signals` | 24h 内所有 AI 信号（15 credits） | — |
+| `log-filter-signal` | AI 信号搜索，按类型/时间区间/触发次数（10 credits） | — |
+| `log-get-hot` | 热门代币榜单（5 credits） | `--group 5m\|1h` |
+| `log-get-token-info` | 代币详情 + 八大持仓指标（5 credits） | `--token` `--chain` |
+| `log-get-token-signal` | 代币历史 AI 信号（10 credits） | `--token` `--chain` |
+| `log-get-follow-tx` | 关注的聪明钱最新链上交易（10 credits） | — |
+| `log-get-kline` | 历史 K 线（5 credits） | `--token` `--chain` |
 | `log-get-balance` | 钱包余额（免费，账户读需签名） | `--address` `--chain`（均可选） |
 | `log-get-positions` | 持仓列表（免费） | `--address`（可选） |
 | `log-get-trade-logs` | 交易明细（免费） | `--address`（可选） |

@@ -202,16 +202,16 @@ logearn_curl get_native_price '{}'
 
 | skillCode | 名称 | 消耗            | 必填参数 |
 |-----------|------|---------------|---------|
-| `get_all_signal` | 查询24小时内所有【早期精选、 回撤反弹、休眠后苏醒、蓝筹共振】信号以及相关代币 | **3 credits** | — |
-| `get_token_signal` | 查询某一个代币所有历史信号，包括【早期精选、 回撤反弹、休眠后苏醒、蓝筹共振】 | 2 credit      | `index_token_address`,`chain` |
-| `filter_signal` | 多链 AI 信号搜索，支持按信号类型/时间区间/触发次数筛选 | **2 credits** | — |
-| `get_follow_tx` | 查询关注的地址最新链上交易 | **2 credits** | — |
-| `get_hot_list` | 查询五分钟/1小时热门代币榜单 | 1 credit      | — |
-| `get_callouts` | 全平台喊单流（GMGN / Axiom / Pump / FOMO / X + LogEarn 自有喊单） | 1 credit      | — |
-| `publish_callout` | 以本账户身份发布喊单 | 1 credit | `chain`,`tokenCa`,`text`,`wallet`,`positionId` |
-| `send_callout_effect` | 发送 K 线喊单特效（进入喊单流） | 1 credit + 特效 AI 积分 | `chain`,`tokenCa`,`effectCode` |
-| `get_kline_list` | 获取代币的历史K线数据| 1 credit      | `base`,`chain` |
-| `get_token_info` | 查询代币详情，包括八大实时持仓指标  | 1 credit      | `params.base`, `chain` |
+| `get_all_signal` | 查询24小时内所有【早期精选、 回撤反弹、休眠后苏醒、蓝筹共振】信号以及相关代币 | **15 credits** | — |
+| `get_token_signal` | 查询某一个代币所有历史信号，包括【早期精选、 回撤反弹、休眠后苏醒、蓝筹共振】 | 10 credits    | `index_token_address`,`chain` |
+| `filter_signal` | 多链 AI 信号搜索，支持按信号类型/时间区间/触发次数筛选 | **10 credits** | — |
+| `get_follow_tx` | 查询关注的地址最新链上交易 | **10 credits** | — |
+| `get_hot_list` | 查询五分钟/1小时热门代币榜单 | 5 credits     | — |
+| `get_callouts` | 全平台喊单流（GMGN / Axiom / Pump / FOMO / X + LogEarn 自有喊单） | 5 credits     | — |
+| `publish_callout` | 以本账户身份发布喊单 | **免费**（1次/s） | `chain`,`tokenCa`,`text`,`wallet`,`positionId` |
+| `send_callout_effect` | 发送 K 线喊单特效（进入喊单流） | **免费**（1次/s）+ 特效 AI 积分 | `chain`,`tokenCa`,`effectCode` |
+| `get_kline_list` | 获取代币的历史K线数据| 5 credits     | `base`,`chain` |
+| `get_token_info` | 查询代币详情，包括八大实时持仓指标  | 5 credits     | `params.base`, `chain` |
 | `get_coin_balance` | 查询所有交易账号余额 | **免费**（1次/s）| 无必填（`address` 可选，不传 = 账户下所有钱包） |
 | `get_wallet_positions` | 所有交易账户仓位查询 | **免费**（1次/s）  | 无必填（`address` 可选，不传 = 账户下所有钱包） |
 | `solana_swap` | Solana 交易 | **免费**（1次/s）  | `caller`、`eventType`、`action` |

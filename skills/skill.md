@@ -444,7 +444,7 @@ python logearn-cli.py log-filter-signal --chain 3 --type s300 --min 2
 1. **链 ID 必须明确**：`log-get-token-info`、`log-get-token-signal`、`log-get-kline`、`log-get-balance` 均要求 `--chain` 参数。
 2. **交易使用真实资金** ：执行 `log-swap-*` 前，请向用户确认钱包地址和交易金额，并确认滑点（默认 50%，可用 `--slippage` 调整）。限价**买单**会自动用 API Secret 本地签订单授权（最长 7 天，到期订单失效）；卖单无需授权。
 3. **卖出必须先查持仓**：按比例卖出必须先调用 `log-get-positions` 获取 `hold_amount` 与 `decimals`，再计算 `amountIn`。
-4. **Credit 消耗**：`log-get-24h-signals` 消耗 3 credits/次，`log-get-hot` 消耗 1 credit/次，`log-get-follow-tx`、`log-filter-signal` 消耗 2 credits/次，注意频率控制。
+4. **Credit 消耗**：`log-get-24h-signals` 消耗 15 credits/次，`log-get-hot` 消耗 5 credits/次，`log-get-follow-tx`、`log-filter-signal` 消耗 10 credits/次，注意频率控制。
 5. **地址格式**：Solana 地址为 Base58 格式；BSC 地址为 `0x...` 格式，混用时需指定 `--chain`。
 6. **Native Price 自动缓存**：`log-get-24h-signals`、`log-get-hot`、`log-get-token-info`、`log-get-token-signal` 均会在执行前自动获取并缓存 SOL/BNB 价格（10 分钟内复用缓存）， Agent 无需手动处理。
 
