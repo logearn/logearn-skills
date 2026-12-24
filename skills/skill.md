@@ -67,7 +67,8 @@ LogEarn 提供四种核心 AI 信号，理解它们有助于正确过滤和解�
 ### 信号与行情查询
 
 ```
-log-get-native-price   SOL/BNB 实时价格（公开，无需鉴权）  [--chain 3|56]
+log-get-native-price   SOL/BNB 实时价格               [--chain 3|56]
+log-get-callouts       全平台喊单流（含喊单特效）    [--chain sol,solana] [--platform logearn,gmgn] [--token CA] [--holding true|false] [--cursor ID]
 log-get-24h-signals    查询24小时所有AI信号       [--chain 3,56]
 log-filter-signal      AI信号搜索（按类型/时间区间/触发次数）  [--chain 3,56] [--type s15|s300|kline|whale] [--begin <unix>] [--end <unix>] [--min <n>] [--max <n>] [--page 0] [--size 500]
 log-get-hot            热门代币榜单               --group 5m|1h  [--chain 3,56]
@@ -92,6 +93,13 @@ log-get-limit-orders   限价单列表                  [--address <wallet>] [--
 log-swap-solana        Solana 买卖                 --caller <wallet> --event buy|sell --action '<json: tokenIn,tokenOut,amountIn>' [--slippage 0.5] [--min-out <n>]
 log-swap-bsc           BSC 买卖                    --caller <wallet> --event buy|sell --action '<json: tokenIn,tokenOut,amountIn>' [--slippage 0.5] [--min-out <n>]
 log-limit-order        挂限价单（买单自动签授权）  --caller <wallet> --token <addr> --action '<json>' (--mcap <美元市值> | --price <币本位价>) [--chain 3] [--event 1|2]
+```
+
+### 喊单（写内容免费，需 Secret 签名）
+
+```
+log-publish-callout    发布喊单                    --chain sol|bsc --token <CA> --text <正文> --wallet <钱包> [--position <仓位id>] [--images url1,url2]
+log-send-effect        发送K线喊单特效（另扣特效AI积分）  --chain sol|bsc --token <CA> --effect rocket|pump|hammer|shock|ngu|tweet|countdown|stampede [--count 1] [--text <tweet文字>] [--dir up|down]
 ```
 
 ### 账户管理
