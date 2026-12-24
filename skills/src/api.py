@@ -66,7 +66,7 @@ SIG_DOMAIN = "logearn/openapi/req/v1"
 
 # 账户读 / 交易档：这些 skill 需要 X-Signature（与后端 SkillCode 分档一致）。其余为公开读，只需 API Key。
 _ACCOUNT_SKILLS = {'get_coin_balance', 'get_wallet_positions', 'get_trade_logs', 'get_limit_orders'}
-_TRADE_SKILLS   = {'solana_swap', 'bsc_swap', 'limit_order'}
+_TRADE_SKILLS   = {'solana_swap', 'bsc_swap', 'limit_order', 'publish_callout', 'send_callout_effect'}
 _SIGNED_SKILLS  = _ACCOUNT_SKILLS | _TRADE_SKILLS
 
 
@@ -244,6 +244,30 @@ def get_callouts(**filters) -> list:
     data = res.get('data') or {}
     rows = [r for v in data.values() if isinstance(v, list) for r in v] if isinstance(data, dict) else list(data)
     return sorted(rows, key=lambda r: int(r.get('id') or 0), reverse=True)
+
+
+def _ok(res):
+    if not isinstance(res, dict) or res.get('code') != 200:
+        raise ApiError(f'{(res.get("msg") or res.get("message")) if isinstance(res, dict) else res}')
+    return res.get('data')
+
+
+def publish_callout(chain: str, token_ca: str, text: str, wallet: str, position_id=None, images=None, hide=None, **token_meta) -> dict:
+    """发布喊单（交易档，需 X-Signature）。与官网发布同一校验：持仓门槛 / 频控 / 钱包归属。
+    chain = 'sol' / 'bsc' / 'base' / 'eth'；wallet = 本账户钱包地址；position_id 取 get_wallet_positions 的仓位 id。
+    images = 已上传图片 URL 列表；hide = {'amount','quantity','wallet','return': bool}。
+    token_meta 可选 tokenSymbol / tokenName / tokenLogo。返回自有喊单视图（同 get_callouts 的 own）。"""
+    body = {'chain': chain, 'tokenCa': token_ca, 'text': text, 'wallet': wallet,
+            'positionId': position_id, 'images': images or [], 'hide': hide, **token_meta}
+    return _ok(call_skill('publish_callout', {k: v for k, v in body.items() if v is not None}))
+
+
+def send_callout_effect(chain: str, token_ca: str, effect_code: str, count: int = 1, params: dict = None, **token_meta) -> dict:
+    """发送 K 线喊单特效（交易档，需 X-Signature；另按特效价格扣 AI 积分）。不需要持仓。
+    effect_code 见官网 /v2/callout/config 的 effects；tweet 需 params={'text': ≤40 字}，countdown 需 params={'dir': 'up'|'down'}。
+    同一账户同一代币 5 分钟内的特效合并为一条喊单进入喊单流。"""
+    body = {'chain': chain, 'tokenCa': token_ca, 'effectCode': effect_code, 'count': count, 'params': params, **token_meta}
+    return _ok(call_skill('send_callout_effect', {k: v for k, v in body.items() if v is not None}))
 
 
 def get_native_price(chain: int = None) -> dict:

@@ -295,7 +295,7 @@ wss://api.logearn.com/logearn/ws-skill?apiKey=<your_api_key>
 | entity | 含义 | `data` 内容 |
 |--------|------|-------------|
 | 省略 | 外部平台新喊单（`op = "created"`） | 与 `get_callouts` 外部行同结构 |
-| `own_callout` | LogEarn 自有新喊单（`op = "created"`） | 与 `get_callouts` 的 `own` 同结构 |
+| `own_callout` | LogEarn 自有新喊单（`op = "created"`），**含喊单特效** | 与 `get_callouts` 的 `own` 同结构；特效喊单 `kind = "effect"`，带 `effectCode` / `effectCount` / `effectParams`（同人同币 5 分钟内的后续特效只累加计数、不再推送） |
 | `dex_token` | DexScreener 付费事件（`event = "dex_token.action"`） | `{chain, tokenCa, type, totalAmount, paymentTimestamp, icon, url}`；`type` = `tokenBoost` / `tokenProfile` / `tokenAd` / `communityTakeover`，只有 `tokenBoost` 带金额 |
 
 ```json

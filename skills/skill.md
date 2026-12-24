@@ -463,3 +463,15 @@ python logearn-cli.py log-filter-signal --chain 3 --type s300 --min 2
 | `Quota insufficient` | Credit 不足，到网页充值 |
 | 交易被拒签 | 检查金额是否过小（估算的最少获得量要 ≥ 1）、滑点是否合理、钱包地址是否属于该账户；限价买单还要确认 `LOGEARN_CLIENT_ID` 与 key 一致 |
 | `LIMIT_ORDER_AUTH_*` | 限价买单的授权缺失或与订单不一致：用 CLI 创建（自动签），自己写代码时按 `api.md` 的限价单授权说明 |
+
+### 发布喊单 / 发送喊单特效
+
+用户说「帮我喊单 XX」「给 XX 发个火箭特效」时使用（交易档，需 `LOGEARN_API_SECRET` 签名；参数与原因码见 `api/api.md` 的 `publish_callout` / `send_callout_effect`）：
+
+```python
+from api import publish_callout, send_callout_effect, call_skill
+# 喊单：先用 get_wallet_positions 找到该代币的仓位 id 与钱包
+publish_callout('sol', '<CA>', '筹码峰突破，看 2x', wallet='<钱包>', position_id=123456)
+# 特效（不需要持仓，另扣 AI 积分；同人同币 5 分钟内合并为一条喊单）
+send_callout_effect('sol', '<CA>', 'rocket', count=3)
+```

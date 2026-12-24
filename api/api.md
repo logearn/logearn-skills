@@ -32,7 +32,7 @@ LogEarn 作为专注筹码分析的交易平台，提供了动态筹码分析，
 |----|------|----------|
 | **公开读 data** | `get_all_signal` / `get_hot_list` / `get_token_info` / `get_token_signal` / `filter_signal` / `get_kline_list` / `get_follow_tx` / `get_native_price` / `get_callouts` | 无（只要 API Key + 规范请求头） |
 | **账户读 account** | `get_coin_balance` / `get_wallet_positions` / `get_trade_logs` / `get_limit_orders` | `X-Signature` |
-| **交易 trade** | `solana_swap` / `bsc_swap` / `limit_order` | `X-Signature` + 交易授权：市价单 `params.teeAuth`（交易意图），限价买单 `params.teeOrderAuth`（LIMIT_BUY 授权） |
+| **交易 trade** | `solana_swap` / `bsc_swap` / `limit_order` / `publish_callout` / `send_callout_effect`（后两者无需交易授权） | `X-Signature` + 交易授权：市价单 `params.teeAuth`（交易意图），限价买单 `params.teeOrderAuth`（LIMIT_BUY 授权） |
 
 ### X-Signature 签名规则
 
@@ -208,6 +208,8 @@ logearn_curl get_native_price '{}'
 | `get_follow_tx` | 查询关注的地址最新链上交易 | **2 credits** | — |
 | `get_hot_list` | 查询五分钟/1小时热门代币榜单 | 1 credit      | — |
 | `get_callouts` | 全平台喊单流（GMGN / Axiom / Pump / FOMO / X + LogEarn 自有喊单） | 1 credit      | — |
+| `publish_callout` | 以本账户身份发布喊单 | 1 credit | `chain`,`tokenCa`,`text`,`wallet`,`positionId` |
+| `send_callout_effect` | 发送 K 线喊单特效（进入喊单流） | 1 credit + 特效 AI 积分 | `chain`,`tokenCa`,`effectCode` |
 | `get_kline_list` | 获取代币的历史K线数据| 1 credit      | `base`,`chain` |
 | `get_token_info` | 查询代币详情，包括八大实时持仓指标  | 1 credit      | `params.base`, `chain` |
 | `get_coin_balance` | 查询所有交易账号余额 | **免费**（1次/s）| 无必填（`address` 可选，不传 = 账户下所有钱包） |
@@ -397,6 +399,43 @@ logearn_curl get_callouts '{"token":"Hs78KxVJhxVrk6E5YasrLgj5HqQckEscRdUERnzmpum
 - 外部平台喊单：字段为采集到的原样数据，`own = null`。
 - LogEarn 自有喊单：以 `own` 为准（持仓 / 盈亏 / 最高收益都是该喊单关联仓位的实时值；`returnRate`、`maxReturn` 为小数，`maxReturn = (最高价 − 均价) / 均价`）。被喊单人隐藏的喊单不会返回。
 - 实时推送见 WebSocket topic `logearn_callouts`（`ws_api.md`）。
+
+#### Skill: `publish_callout` — 发布喊单（交易档，需 `X-Signature`）
+
+与官网发布框同一套后端校验（持仓门槛 / 每分钟频控 / 钱包须属于本账户 / 仓位与链、钱包、代币一致且未平仓）。不支持同步到 Pump / X（那由浏览器扩展完成）。
+
+| 参数 | 必填 | 说明 |
+|------|------|------|
+| `chain` | 是 | `sol` / `bsc` / `base` / `eth` |
+| `tokenCa` | 是 | 代币合约地址 |
+| `text` | 是 | 喊单正文 |
+| `wallet` | 是 | 本账户钱包地址 |
+| `positionId` | 门槛开启时必填 | `get_wallet_positions` 返回的仓位 id |
+| `images` | 否 | 图片 URL 数组 |
+| `hide` | 否 | `{"amount":bool,"quantity":bool,"wallet":bool,"return":bool}` 隐藏仓位信息 |
+| `tokenSymbol` / `tokenName` / `tokenLogo` | 否 | 代币展示信息 |
+
+业务拒绝返回 `code 4001`，`data.reasons` 为原因码数组（如 `hold_too_low` / `rate_limited` / `no_wallet`）。成功返回自有喊单视图（同 `get_callouts` 的 `own`）。
+
+```bash
+logearn_curl publish_callout '{"chain":"sol","tokenCa":"Hs78...pump","text":"筹码峰突破","wallet":"7xKX...","positionId":123456}'
+```
+
+#### Skill: `send_callout_effect` — 发送喊单特效（交易档，需 `X-Signature`）
+
+K 线打赏特效（像直播间送礼物），不需要持仓；按特效价格另扣 AI 积分（价格见 `callout_effect` 配置，官网 `/v2/callout/config` 的 `effects`）。特效会作为 `kind = "effect"` 的喊单进入喊单流：同一账户同一代币 5 分钟内的多次特效合并为一条（只累加 `effectCount`，不再推送新消息）。
+
+| 参数 | 必填 | 说明 |
+|------|------|------|
+| `chain` / `tokenCa` | 是 | 同上 |
+| `effectCode` | 是 | 特效代码 |
+| `count` | 否 | 连击数 1~20，默认 1 |
+| `params` | 部分特效 | `tweet`：`{"text":"≤40 字"}`；`countdown`：`{"dir":"up"\|"down"}` |
+| `tokenSymbol` / `tokenName` / `tokenLogo` | 否 | 代币展示信息 |
+
+```bash
+logearn_curl send_callout_effect '{"chain":"sol","tokenCa":"Hs78...pump","effectCode":"rocket","count":3}'
+```
 
 ---
 
