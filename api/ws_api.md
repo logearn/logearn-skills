@@ -107,7 +107,7 @@ wss://api.logearn.com/logearn/ws-skill?apiKey=<your_api_key>
 | `/token:tx:${chainID}:${token_address}` | 指定代币实时交易 | `fmt_tx_stream.py` |
 | `logearn_callouts` | 全平台新喊单（外部平台 + LogEarn 自有）+ DexScreener 付费事件 | `fmt_callout_stream.py` |
 
-> `uid`：登录 https://logearn.com 从个人设置页面获取。
+> `uid`：账户 UID，**必须是 `acc_` 开头的完整字符串**，登录 https://logearn.com 后，在个人信息面板的「UID」处复制。**不能填数字 ID**——交易配置里的 `LOGEARN_ACCOUNT_ID` 是数字，不是 `uid`；填数字会返回 `INVALID_UID`。
 > `chainID`：Solana=`3`，BSC=`56`。
 
 ---
@@ -208,27 +208,37 @@ wss://api.logearn.com/logearn/ws-skill?apiKey=<your_api_key>
 
 ### 3. 关注地址实时交易明细 `/notification_stream/${uid}`
 
-订阅我在 LogEarn 平台关注的聪明钱地址的实时链上交易。需先登录 https://logearn.com 获取个人 `uid`（形如 `acc_xxxxxxxxxxxxx`，在网页个人设置页复制）。**只能订阅自己的 uid**：服务端会校验 uid 属于该 API Key 所在账户，否则返回 `FORBIDDEN_TOPIC` 且不建立订阅。
+订阅我在 LogEarn 平台关注的聪明钱地址的实时链上交易。`uid` 是账户 UID（形如 `acc_xxxxxxxxxxxxx`），登录 https://logearn.com 后，在个人信息面板的「UID」处复制。**不要用数字 ID（包括 `LOGEARN_ACCOUNT_ID`）**，否则返回 `INVALID_UID`。**只能订阅自己的 uid**：服务端会校验 uid 属于该 API Key 所在账户，否则返回 `FORBIDDEN_TOPIC` 且不建立订阅。
 
 **订阅示例**：
 
 ```json
-{"type": "subscribe", "topic": "/notification_stream/12345"}
+{"type": "subscribe", "topic": "/notification_stream/acc_xxxxxxxxxxxxx"}
 ```
 
-**推送消息**（格式待验收，与 `/notification_stream` 结构相同）：
+**推送消息**（与 `/notification_stream` 结构相同，内层 `type` 为 `follow`）：
 
 ```json
 {
   "type": "data",
-  "bytes": 1234,
   "data": {
-    "data": "{\"type\":\"follow\",\"detail\":\"{...follow tx JSON string...}\"}"
-  }
+    "topic": "/notification_stream/acc_xxxxxxxxxxxxx",
+    "data": {
+      "type": "follow",
+      "detail": "{\"token_address\":\"...\",\"notification_list\":[{...关注地址的交易...}],...}"
+    },
+    "bytes": 1234,
+    "totalBytes": 5678,
+    "pointsDeducted": 0
+  },
+  "timestamp": 1779307200801
 }
 ```
 
-**格式化**：`src/tools/ws/fmt_follow_stream.py`（下一版本完善，当前为直传）
+> `data.data` 是消息对象，其中 `detail` 通常是 JSON 字符串，需再解析一次得到 token 对象，交易在 `notification_list` 里。格式化器对「对象 / JSON 字符串」两种形式都兼容。
+> 格式化后交易位于 `all_signals_list.followed_list`。
+
+**格式化**：`src/tools/ws/fmt_follow_stream.py` — 与 `fmt_notification_stream.py` 共用同一套解析
 
 ---
 
@@ -321,7 +331,7 @@ wss://api.logearn.com/logearn/ws-skill?apiKey=<your_api_key>
 |------|-----------|---------|
 | `fmt_token_stream.py` | `/token_stream_v2:*` | `fmt_token_info.format_token()` |
 | `fmt_notification_stream.py` | `/notification_stream` | `fmt_signal_info.format_signal()` |
-| `fmt_follow_stream.py` | `/notification_stream/${uid}` | 下一版本完善 |
+| `fmt_follow_stream.py` | `/notification_stream/${uid}` | `fmt_signal_info.format_signal()` |
 | `fmt_kline_stream.py` | `/kline_v2:*` | 下一版本完善 |
 | `fmt_tx_stream.py` | `/token:tx:*` | 下一版本完善 |
 | `fmt_callout_stream.py` | `logearn_callouts` | 下一版本完善 |
@@ -355,6 +365,7 @@ print(json.dumps(formatted_token or formatted_signal, ensure_ascii=False, indent
 | `INVALID_API_KEY` | API Key 无效或过期 |
 | `INSUFFICIENT_POINTS` | 积分不足，拒绝连接 |
 | `POINTS_EXHAUSTED` | 推送过程中积分耗尽，终止流 |
+| `INVALID_UID` | 个人数据流的 uid 格式错误：必须是 `acc_` 开头的账户 UID，不支持数字 ID |
 | `FORBIDDEN_TOPIC` | 订阅了别人的个人数据流（`/notification_stream/${uid}` 的 uid 不是该 API Key 所属账户） |
 | `MISSING_TOPIC` | 订阅请求缺少 `topic` |
 | `UNKNOWN_ACTION` | 不支持的 action 类型 |

@@ -2,7 +2,7 @@
 test_ws.py — LogEarn WebSocket 5 种数据流本地测试
 
 使用方法：
-  1. 设置环境变量：export LOGEARN_API_KEY=lk_xxx（可选：LOGEARN_WS_BASE 指定环境，LOGEARN_ACCOUNT_ID 用于 Case 3）
+  1. 设置环境变量：export LOGEARN_API_KEY=lk_xxx（可选：LOGEARN_WS_BASE 指定环境，LOGEARN_UID=acc_xxx 用于 Case 3）
   2. 运行：python test_ws.py
   3. 当前只开启 Case 1（token_stream_v2），其余四个已注释。
      挨个取消注释 / 注释来切换测试目标。
@@ -70,7 +70,7 @@ async def _listen(ws, handler, label: str, max_msg: int = MAX_MESSAGES):
             break
 
         # DEBUG: print raw msg structure (remove after confirming format)
-        print(f"\n[RAW] type={msg.get('type')} bytes={msg.get('bytes')} "
+        print(f"\n[RAW] type={msg.get('type')} bytes={(msg.get('data') or {}).get('bytes')} "
               f"data_type={type(msg.get('data')).__name__} "
               f"data_preview={str(msg.get('data'))[:300]}")
 
@@ -82,7 +82,7 @@ async def _listen(ws, handler, label: str, max_msg: int = MAX_MESSAGES):
         else:
             # handler 可能返回 list[dict] 或单个 dict
             items = result if isinstance(result, list) else [result]
-            print(f"\n[{label}] bytes={msg.get('bytes', '?')}  items={len(items)}")
+            print(f"\n[{label}] bytes={(msg.get('data') or {}).get('bytes', '?')}  items={len(items)}")
             for i, item in enumerate(items):
                 _print(f"{label}[{i}]", item)
             count += len(items)
@@ -129,12 +129,12 @@ async def test_notification_stream():
 # ===========================================================================
 # Case 3   关注地址实时交易  /notification_stream/${uid}
 # ===========================================================================
-FOLLOW_UID = os.environ.get("LOGEARN_ACCOUNT_ID", "xxxxx")    # 登录 https://logearn.com 获取你的 uid
+FOLLOW_UID = os.environ.get("LOGEARN_UID", "acc_xxxxx")    # acc_ 开头的账户 UID（网页个人信息面板复制），不是数字的 LOGEARN_ACCOUNT_ID
 
 async def test_follow_stream():
     """
     订阅我关注的聪明钱地址实时交易明细。
-    格式化器：fmt_follow_stream.py（当前直传，下版本完善）
+    格式化器：fmt_follow_stream.py（与全量信号同一套解析）
     """
     print("=" * 60)
     print(f"Case 3: /notification_stream/{FOLLOW_UID}  (关注地址交易)")

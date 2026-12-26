@@ -609,6 +609,8 @@ logearn_curl filter_signal '{
 
 查询**关注的地址**的最新链上交易明细。
 
+> 账户由 API Key 自动识别，**不需要也不支持传用户 ID**。要实时推送请用 WebSocket `/notification_stream/${uid}`，其中 `uid` 必须是 `acc_` 开头的账户 UID，不能用数字 ID，见 [ws_api.md](./ws_api.md)。
+
 **请求参数**:
 
 | 字段 | 类型 | 必填 | 默认值 | 说明 |
@@ -625,7 +627,8 @@ logearn_curl get_follow_tx '{}'
 
 # 2) 查询官方公共关注榜单（多链合并）
 logearn_curl get_follow_tx '{
-    "chain": ["3","56"]
+    "chain": ["3","56"],
+    "params": { "is_public": "1" }
   }'
 ```
 

@@ -371,7 +371,7 @@ def format_signal(
 
                 amount = int(alert.get("amount_token") or 0)
                 value = int(alert.get("amount_coin") or 0)
-                price = value / amount
+                price = value / amount if amount else 0
 
                 notice["amount"] = amount / (10 ** token_decimals)
                 notice["value"] = value / chain_cfg['full_decimal']
